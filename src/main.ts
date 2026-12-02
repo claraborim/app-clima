@@ -1,5 +1,6 @@
 import './style.css'
-const url = "https://api.open-meteo.com/v1/forecast?latitude=-23.50167&longitude=-47.45806&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America/Sao_Paulo"
+
+const urlGeocoding = "https://geocoding-api.open-meteo.com/"
 
 function formatarData(isoString:string): string {
     // ISO sem timezone vira UTC no new Date(), transformando data errada no BR
@@ -62,7 +63,46 @@ function obterEmojiClima(weatherCode: number): string {
     return emojiClima[weatherCode] ?? '(?)'
 }
 
-async function obterPrevisao() {
+interface Cidade {
+    nome: string
+    latitude: number
+    longitude: number
+    estado: string
+    pais: string
+}
+
+async function buscarCidade(termo: string): Promise<Cidade[]> {
+    if (!termo.trim())
+        return []
+
+    const url = `${urlGeocoding}v1/search?name=${encodeURIComponent(termo)}&count=10&language=pt&format=json`
+
+    try {
+        const resposta = await fetch(url)
+
+        if (!resposta.ok) {
+            throw new Error(`Erro HTTP:${resposta.status}`)
+        }
+
+        const dados = await resposta.json()
+
+        return (dados.results ?? []).map((c: any) => ({
+            nome: c.name,
+            latitude: c.latitude,
+            longitude: c.longitude,
+            estado: c.admin1,
+            pais: c.country
+        }))
+
+    } catch(erro) {
+        console.error(erro)
+        return []
+    }
+}
+
+async function obterPrevisao(latitude: number, longitude: number) {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America/Sao_Paulo`
+
     const container = document.getElementById('previsao')!
     const containerAtual = document.getElementById('atual')!
 
@@ -109,4 +149,42 @@ async function obterPrevisao() {
     }
 }
 
-obterPrevisao()
+const inputBusca = document.getElementById('busca-cidade') as HTMLInputElement
+const datalist = document.getElementById('sugestoes-cidades') as HTMLDataListElement
+
+inputBusca.addEventListener("keydown", async (evento) => {
+    if (evento.key === 'Enter') {
+        const termo = inputBusca.value.trim()
+
+        if (!termo)
+            return
+
+        const cidades = await buscarCidade(termo)
+
+        datalist.innerHTML = ''
+
+        cidades.forEach(cidade => {
+            const option = document.createElement('option')
+            option.value = `${cidade.nome}, ${cidade.estado}`
+            option.dataset.lat = String(cidade.latitude)
+            option.dataset.lon = String(cidade.longitude)
+
+            datalist.appendChild(option)
+        })
+    }
+})
+
+inputBusca.addEventListener('input', () => {
+    const valor = inputBusca.value
+    
+    const option = datalist.querySelector(`option[value="${valor}"]`) as HTMLOptionElement | null
+
+    if (option?.dataset.lat && option?.dataset.lon) {
+        const lat = Number(option.dataset.lat)
+        const lon = Number(option.dataset.lon)
+
+        obterPrevisao(lat, lon)
+    }
+})
+
+obterPrevisao(-23.50167, -47.45806)
