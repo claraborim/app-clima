@@ -1,35 +1,102 @@
+/* ===== Variáveis de cor (tema claro) ===== */
+:root {
+    color-scheme: light dark;
+
+    --cor-fundo: #ffffff;
+    --cor-texto: #333333;
+    --cor-borda: #cccccc;
+    --cor-card-atual: #f5f5f5;
+    --cor-card-dia: #fafafa;
+    --cor-foco: #1976d2;
+    --cor-erro-texto: #d32f2f;
+    --cor-erro-fundo: #ffebee;
+    --cor-erro-borda: #ef9a9a;
+}
+
+/* ===== Tema escuro (segue a preferência do sistema) ===== */
+@media (prefers-color-scheme: dark) {
+    :root {
+        --cor-fundo: #1e1e1e;
+        --cor-texto: #e6e6e6;
+        --cor-borda: #444444;
+        --cor-card-atual: #2a2a2a;
+        --cor-card-dia: #252525;
+        --cor-foco: #64b5f6;
+        --cor-erro-texto: #ef9a9a;
+        --cor-erro-fundo: #3b1f22;
+        --cor-erro-borda: #7a3a40;
+    }
+}
+
+/* ===== Base ===== */
+body {
+    margin: 0;
+    background: var(--cor-fundo);
+    color: var(--cor-texto);
+    font-family: system-ui, sans-serif;
+}
+
+/* ===== Container principal ===== */
+#app {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 16px;
+}
+
+/* ===== Campo de busca ===== */
+#busca-cidade {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    border: 1px solid var(--cor-borda);
+    border-radius: 8px;
+    background: var(--cor-fundo);
+    color: var(--cor-texto);
+    font-size: 1rem;
+}
+
+#busca-cidade:focus {
+    outline: 2px solid var(--cor-foco);
+    outline-offset: 1px;
+}
+
+/* ===== Título ===== */
+.titulo {
+    margin-top: 0;
+    color: var(--cor-texto);
+}
+
+/* ===== Card do momento atual ===== */
+.card-atual {
+    border: 1px solid var(--cor-borda);
+    border-radius: 12px;
+    padding: 24px;
+    background: var(--cor-card-atual);
+    font-size: 1.2rem;
+    text-align: center;
+    margin-bottom: 16px;
+}
+
+/* ===== Lista de previsão ===== */
 #previsao {
     display: flex;
     flex-direction: column;
     gap: 12px;
 }
 
-.card-atual {
-    border: 1px solid #ccc;
-    border-radius: 12px;
-    padding: 24px;
-    background: #f5f5f5;
-    font-size: 1.2rem;
-    text-align: center;
-    margin-bottom: 16px;
-}
-
 .card-dia {
-    border: 1px solid #ccc;
+    border: 1px solid var(--cor-borda);
     border-radius: 8px;
     padding: 12px 16px;
-    background: #fafafa;
+    background: var(--cor-card-dia);
 }
 
-.titulo {
-    margin-top: 0;
-    color: #333;
-}
-
+/* ===== Mensagem de erro ===== */
 .erro {
-    color: #d32f2f;
-    background: #ffebee;
-    border: 1px solid #ef9a9a;
+    color: var(--cor-erro-texto);
+    background: var(--cor-erro-fundo);
+    border: 1px solid var(--cor-erro-borda);
     border-radius: 8px;
     padding: 12px 16px;
     text-align: center;
