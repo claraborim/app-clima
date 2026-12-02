@@ -148,7 +148,6 @@ async function obterPrevisao(latitude: number, longitude: number, nomeCidade?: s
             card.className = 'card-dia'
             card.textContent = `${emoji} ${dataFormatada}: Max ${tempMax}°C / Min ${tempMin}°C | Chuva: ${chuva}%`
 
-            // adiciona card ao container
             container.appendChild(card)
         }
     } catch (erro) {
@@ -176,7 +175,7 @@ function debounce<T extends (...args: any[]) => void>(fn: T, espera: number) {
 async function atualizarSugestoes() {
     const termo = inputBusca.value.trim()
 
-    // evita buscas com 1 letra só (resultados pouco úteis)
+    // evita buscas com 1 letra só
     if (termo.length < 2) {
         datalist.innerHTML = ''
         return

@@ -1,4 +1,4 @@
-/* ===== Variáveis de cor (tema claro) ===== */
+/* ===== tema claro ===== */
 :root {
     color-scheme: light dark;
 
@@ -13,7 +13,7 @@
     --cor-erro-borda: #ef9a9a;
 }
 
-/* ===== Tema escuro (segue a preferência do sistema) ===== */
+/* ===== tema escuro (segue a preferência do sistema) ===== */
 @media (prefers-color-scheme: dark) {
     :root {
         --cor-fundo: #1e1e1e;
@@ -28,7 +28,7 @@
     }
 }
 
-/* ===== Base ===== */
+/* ===== base ===== */
 body {
     margin: 0;
     background: var(--cor-fundo);
@@ -36,14 +36,14 @@ body {
     font-family: system-ui, sans-serif;
 }
 
-/* ===== Container principal ===== */
+/* ===== container principal ===== */
 #app {
     max-width: 480px;
     margin: 0 auto;
     padding: 16px;
 }
 
-/* ===== Campo de busca ===== */
+/* ===== campo de busca ===== */
 #busca-cidade {
     width: 100%;
     box-sizing: border-box;
@@ -61,13 +61,13 @@ body {
     outline-offset: 1px;
 }
 
-/* ===== Título ===== */
+/* ===== título ===== */
 .titulo {
     margin-top: 0;
     color: var(--cor-texto);
 }
 
-/* ===== Card do momento atual ===== */
+/* ===== card do momento atual ===== */
 .card-atual {
     border: 1px solid var(--cor-borda);
     border-radius: 12px;
@@ -78,7 +78,7 @@ body {
     margin-bottom: 16px;
 }
 
-/* ===== Lista de previsão ===== */
+/* ===== lista de previsão ===== */
 #previsao {
     display: flex;
     flex-direction: column;
@@ -92,7 +92,7 @@ body {
     background: var(--cor-card-dia);
 }
 
-/* ===== Mensagem de erro ===== */
+/* ===== mensagem de erro ===== */
 .erro {
     color: var(--cor-erro-texto);
     background: var(--cor-erro-fundo);
