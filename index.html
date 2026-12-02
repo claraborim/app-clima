@@ -9,10 +9,10 @@
     <!-- container principal -->
     <main id="app">
 
-      <input type="text" id="busca-cidade" placeholder="Digite uma cidade..." autocomplete="off" list="sugestoes-cidades">
+      <input type="text" id="busca-cidade" aria-label="Buscar cidade" placeholder="Digite uma cidade..." autocomplete="off" list="sugestoes-cidades">
 
       <!-- título da previsão -->
-      <h2 class="titulo">Previsão - 3 dias</h2>
+      <h2 class="titulo" id="titulo-previsao">Previsão</h2>
 
       <!-- card do momento atual -->
       <section id="atual" class="card-atual" aria-live="polite"></section>

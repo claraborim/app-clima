@@ -1,7 +1,9 @@
 import './style.css'
 
+// base da API de geocoding da Open-Meteo
 const urlGeocoding = "https://geocoding-api.open-meteo.com/"
 
+// converte "YYYY-MM-DD" em "Hoje", "Amanhã" ou "dia da semana, dd/mm"
 function formatarData(isoString:string): string {
     // ISO sem timezone vira UTC no new Date(), transformando data errada no BR
     // para corrigir, força horário local parseando ano/mês/dia manualmente
@@ -60,6 +62,7 @@ function obterEmojiClima(weatherCode: number): string {
         99: '⛈️',
     }
 
+    // código não mapeado
     return emojiClima[weatherCode] ?? '(?)'
 }
 
@@ -67,7 +70,7 @@ interface Cidade {
     nome: string
     latitude: number
     longitude: number
-    estado: string
+    estado: string // admin1
     pais: string
 }
 
@@ -86,6 +89,8 @@ async function buscarCidade(termo: string): Promise<Cidade[]> {
 
         const dados = await resposta.json()
 
+        // "c: any" porque a resposta da API não tem tipagem
+        // API omite "results" quando não há resultados ("?? []")
         return (dados.results ?? []).map((c: any) => ({
             nome: c.name,
             latitude: c.latitude,
@@ -93,18 +98,19 @@ async function buscarCidade(termo: string): Promise<Cidade[]> {
             estado: c.admin1,
             pais: c.country
         }))
-
     } catch(erro) {
+        // falha silenciosa intencional para a busca aparecer sem resultados
         console.error(erro)
         return []
     }
 }
 
-async function obterPrevisao(latitude: number, longitude: number) {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America/Sao_Paulo`
+async function obterPrevisao(latitude: number, longitude: number, nomeCidade?: string) {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto`
 
     const container = document.getElementById('previsao')!
     const containerAtual = document.getElementById('atual')!
+    const titulo = document.getElementById('titulo-previsao')!
 
     try {
         // realiza requisição à API
@@ -117,6 +123,10 @@ async function obterPrevisao(latitude: number, longitude: number) {
 
         // converte a resposta para JSON
         const dados = await resposta.json()
+
+        titulo.textContent = nomeCidade
+            ? `Previsão - ${nomeCidade}`
+            : 'Previsão'
 
         const tempAtual = dados.current.temperature_2m
         const codeAtual = dados.current.weather_code
@@ -141,9 +151,9 @@ async function obterPrevisao(latitude: number, longitude: number) {
             // adiciona card ao container
             container.appendChild(card)
         }
-
     } catch (erro) {
         console.error(erro)
+        titulo.textContent = 'Previsão'
         container.innerHTML = '<div class="erro">Erro ao carregar clima</div>'
         containerAtual.textContent = ''
     }
@@ -152,39 +162,60 @@ async function obterPrevisao(latitude: number, longitude: number) {
 const inputBusca = document.getElementById('busca-cidade') as HTMLInputElement
 const datalist = document.getElementById('sugestoes-cidades') as HTMLDataListElement
 
-inputBusca.addEventListener("keydown", async (evento) => {
-    if (evento.key === 'Enter') {
-        const termo = inputBusca.value.trim()
+// adia a execução até o usuário parar de digitar por "espera" ms
+function debounce<T extends (...args: any[]) => void>(fn: T, espera: number) {
+    let timer: number | undefined
 
-        if (!termo)
-            return
-
-        const cidades = await buscarCidade(termo)
-
-        datalist.innerHTML = ''
-
-        cidades.forEach(cidade => {
-            const option = document.createElement('option')
-            option.value = `${cidade.nome}, ${cidade.estado}`
-            option.dataset.lat = String(cidade.latitude)
-            option.dataset.lon = String(cidade.longitude)
-
-            datalist.appendChild(option)
-        })
+    return (...args: Parameters<T>) => {
+        clearTimeout(timer)
+        timer = window.setTimeout(() => fn(...args), espera)
     }
-})
+}
+
+// busca cidades e preenche o datalist
+async function atualizarSugestoes() {
+    const termo = inputBusca.value.trim()
+
+    // evita buscas com 1 letra só (resultados pouco úteis)
+    if (termo.length < 2) {
+        datalist.innerHTML = ''
+        return
+    }
+
+    const cidades = await buscarCidade(termo)
+
+    // ignora resposta antiga se o usuário já mudou o texto
+    if (inputBusca.value.trim() !== termo)
+        return
+
+    datalist.innerHTML = ''
+
+    cidades.forEach(cidade => {
+        const option = document.createElement('option')
+        option.value = [cidade.nome, cidade.estado].filter(Boolean).join(', ')
+        option.dataset.lat = String(cidade.latitude)
+        option.dataset.lon = String(cidade.longitude)
+
+        datalist.appendChild(option)
+    })
+}
+
+const atualizarSugestoesComDebounce = debounce(atualizarSugestoes, 350)
 
 inputBusca.addEventListener('input', () => {
     const valor = inputBusca.value
-    
-    const option = datalist.querySelector(`option[value="${valor}"]`) as HTMLOptionElement | null
+
+    const option = Array.from(datalist.options).find(o => o.value === valor)
 
     if (option?.dataset.lat && option?.dataset.lon) {
-        const lat = Number(option.dataset.lat)
-        const lon = Number(option.dataset.lon)
-
-        obterPrevisao(lat, lon)
+        // usuário escolheu uma sugestão: carrega a previsão
+        obterPrevisao(Number(option.dataset.lat), Number(option.dataset.lon), option.value)
+        return
     }
+
+    // usuário está digitando: busca sugestões
+    atualizarSugestoesComDebounce()
 })
 
-obterPrevisao(-23.50167, -47.45806)
+// fallback inicial
+obterPrevisao(-23.50167, -47.45806, 'Sorocaba, São Paulo')
