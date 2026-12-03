@@ -30,7 +30,7 @@ function formatarData(isoString:string): string {
 }
 
 function obterEmojiClima(weatherCode: number): string {
-    // mapeamento baseado da doc Open-Meteo
+    // mapeamento baseado na doc Open-Meteo
     const emojiClima: Record<number, string> = {
         0: '☀️',
         1: '🌤️',
@@ -105,12 +105,21 @@ async function buscarCidade(termo: string): Promise<Cidade[]> {
     }
 }
 
+let ultimaRequisicao = 0
+
 async function obterPrevisao(latitude: number, longitude: number, nomeCidade?: string) {
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto`
 
     const container = document.getElementById('previsao')!
     const containerAtual = document.getElementById('atual')!
     const titulo = document.getElementById('titulo-previsao')!
+
+    const idRequisicao = ++ultimaRequisicao
+
+    // loading state
+    container.innerHTML = ''
+    containerAtual.textContent = 'Carregando...'
+    titulo.textContent = nomeCidade ? `Previsão - ${nomeCidade}` : 'Previsão'
 
     try {
         // realiza requisição à API
@@ -124,9 +133,9 @@ async function obterPrevisao(latitude: number, longitude: number, nomeCidade?: s
         // converte a resposta para JSON
         const dados = await resposta.json()
 
-        titulo.textContent = nomeCidade
-            ? `Previsão - ${nomeCidade}`
-            : 'Previsão'
+        // ignora resposta de requisição antiga
+        if (idRequisicao !== ultimaRequisicao)
+            return
 
         const tempAtual = dados.current.temperature_2m
         const codeAtual = dados.current.weather_code
@@ -151,6 +160,10 @@ async function obterPrevisao(latitude: number, longitude: number, nomeCidade?: s
             container.appendChild(card)
         }
     } catch (erro) {
+        // ignora erro de requisição antiga
+        if (idRequisicao !== ultimaRequisicao)
+            return
+
         console.error(erro)
         titulo.textContent = 'Previsão'
         container.innerHTML = '<div class="erro">Erro ao carregar clima</div>'
@@ -171,32 +184,45 @@ function debounce<T extends (...args: any[]) => void>(fn: T, espera: number) {
     }
 }
 
+let ultimaBusca = 0
+
 // busca cidades e preenche o datalist
 async function atualizarSugestoes() {
     const termo = inputBusca.value.trim()
 
     // evita buscas com 1 letra só
     if (termo.length < 2) {
+        ultimaBusca++
         datalist.innerHTML = ''
+        inputBusca.classList.remove('carregando')
         return
     }
 
-    const cidades = await buscarCidade(termo)
+    // loading state
+    const idBusca = ++ultimaBusca
+    inputBusca.classList.add('carregando')
 
-    // ignora resposta antiga se o usuário já mudou o texto
-    if (inputBusca.value.trim() !== termo)
-        return
+    try {
+        const cidades = await buscarCidade(termo)
 
-    datalist.innerHTML = ''
+        // ignora resposta de busca antiga
+        if (idBusca !== ultimaBusca)
+            return
 
-    cidades.forEach(cidade => {
-        const option = document.createElement('option')
-        option.value = [cidade.nome, cidade.estado].filter(Boolean).join(', ')
-        option.dataset.lat = String(cidade.latitude)
-        option.dataset.lon = String(cidade.longitude)
+        datalist.innerHTML = ''
 
-        datalist.appendChild(option)
-    })
+        cidades.forEach(cidade => {
+            const option = document.createElement('option')
+            option.value = [cidade.nome, cidade.estado].filter(Boolean).join(', ')
+            option.dataset.lat = String(cidade.latitude)
+            option.dataset.lon = String(cidade.longitude)
+
+            datalist.appendChild(option)
+        })
+    } finally {
+        if (idBusca === ultimaBusca)
+            inputBusca.classList.remove('carregando')
+    }
 }
 
 const atualizarSugestoesComDebounce = debounce(atualizarSugestoes, 350)
